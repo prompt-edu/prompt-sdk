@@ -30,10 +30,10 @@ type SubjectIdentifiers struct {
 	UserID uuid.UUID `json:"userID"`
 
 	// StudentID is the unique identifier of the student record.
-	// Only set for student subjects — uuid.Nil indicates a platform user with no student record.
+	// Only set for student subjects; uuid.Nil indicates a platform user with no student record.
 	StudentID uuid.UUID `json:"studentID"`
 
 	// CourseParticipationIDs lists the IDs of all course participations belonging to the student.
-	// Only populated for student subjects — empty for platform users.
+	// Only populated for student subjects; empty for platform users.
 	CourseParticipationIDs []uuid.UUID `json:"courseParticipationIDs"`
 }

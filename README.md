@@ -160,6 +160,29 @@ testDB, cleanup, err := testutils.SetupTestDBWithMigrations(ctx, "../db/migratio
 
 Paths are relative to the test's package directory. `testutils.SetupTestDB` still loads a single SQL file with schema and data.
 
+## Releases
+
+Releases are automated with [semantic-release](https://semantic-release.gitbook.io/). There is no
+tag or GitHub release to create by hand.
+
+PR titles follow [Conventional Commits](https://www.conventionalcommits.org/), and the squash merge
+turns the title into the commit on `main`. After every merge to `main` and once the tests pass, the
+release job reads the commits since the last `vX.Y.Z` tag and decides the next version:
+
+| Commit                                   | Release | Example                                     |
+| ---------------------------------------- | ------- | ------------------------------------------- |
+| `fix:`, `perf:`                          | patch   | `fix(auth): reject tokens without a subject` |
+| `feat:`                                  | minor   | `feat(ai): add a streaming chat client`      |
+| `feat!:` or a `BREAKING CHANGE:` footer  | major   | `feat!: drop the deprecated TeamID helper`   |
+| `chore:`, `docs:`, `ci:`, `refactor:`, … | none    | `docs: explain tutor team scoping`           |
+
+When a release is due, the job pushes the tag and creates a GitHub release with generated notes;
+Go modules need nothing else. A major release (`v2.0.0`) is only installable once the module path
+ends in `/v2`, so that change must land in the same PR. A `PR Title` check rejects titles that do
+not follow the format. Both the release and the PR title workflows are shared across the
+organization and live in [prompt-edu/.github](https://github.com/prompt-edu/.github); this repo
+only calls them and keeps its own `.releaserc.json`.
+
 ## License
 
 MIT © TUM Applied Education Technologies — see the LICENSE file.

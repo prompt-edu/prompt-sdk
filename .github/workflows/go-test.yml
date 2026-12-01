@@ -8,6 +8,11 @@ on:
       branches:
         - main
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Cancel outdated PR runs, but never cancel a release on main halfway.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -31,3 +36,15 @@ jobs:
 
       - name: Test with the Go CLI
         run: go test ./...
+
+  # Tags the next vX.Y.Z and creates a GitHub release when the commits since
+  # the last tag call for one. See .releaserc.json.
+  release:
+    needs: build
+    if: github.event_name == 'push'
+    uses: prompt-edu/.github/.github/workflows/release.yml@main
+    with:
+      app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+      npm-publish: false
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

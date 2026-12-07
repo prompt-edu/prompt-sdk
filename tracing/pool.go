@@ -8,12 +8,19 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// NewPool is pgxpool.New with every query traced.
+func NewPool(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
+	cfg, err := pgxpool.ParseConfig(databaseURL)
+	if err != nil {
+		return nil, err
+	}
+	InstrumentPool(cfg)
+	return pgxpool.NewWithConfig(ctx, cfg)
+}
+
 // InstrumentPool makes every query of a pool built from cfg a span carrying the SQL text. Query
-// arguments are left out, because they hold personal data.
-//
-//	cfg, err := pgxpool.ParseConfig(databaseURL)
-//	tracing.InstrumentPool(cfg)
-//	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+// arguments are left out, because they hold personal data. Use it instead of NewPool when the
+// pool needs settings of its own.
 func InstrumentPool(cfg *pgxpool.Config) {
 	// Waiting for a pooled connection would add a second span to every single query.
 	cfg.ConnConfig.Tracer = ginAwareTracer{otelpgx.NewTracer(otelpgx.WithDisableAcquireTracer())}

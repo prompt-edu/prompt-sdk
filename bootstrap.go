@@ -93,17 +93,7 @@ func Bootstrap(opts ServiceOptions) error {
 		return err
 	}
 
-	utils.InitLogging(opts.ServiceName)
-	shutdownTracing, err := tracing.Init(opts.ServiceName)
-	if err != nil {
-		// a service without traces is better than a service that does not start
-		log.WithError(err).Warn("tracing is disabled")
-	}
-	defer func() {
-		flushCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
-		defer cancel()
-		_ = shutdownTracing(flushCtx)
-	}()
+	defer InitTelemetry(opts.ServiceName)()
 
 	databaseURL := utils.GetDatabaseURLForPrefix(opts.DBEnvPrefix, opts.DefaultDBPort)
 
@@ -111,12 +101,7 @@ func Bootstrap(opts ServiceOptions) error {
 		return err
 	}
 
-	poolConfig, err := pgxpool.ParseConfig(databaseURL)
-	if err != nil {
-		return fmt.Errorf("unable to parse database url: %w", err)
-	}
-	tracing.InstrumentPool(poolConfig)
-	conn, err := pgxpool.NewWithConfig(context.Background(), poolConfig)
+	conn, err := tracing.NewPool(context.Background(), databaseURL)
 	if err != nil {
 		return fmt.Errorf("unable to create connection pool: %w", err)
 	}

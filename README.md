@@ -184,13 +184,9 @@ Two rules keep a trace in one piece:
 A service that does not use `Bootstrap` wires the same pieces itself:
 
 ```go
-promptSDK.InitLogging("core")
-shutdown, err := tracing.Init("core")
-defer shutdown(context.Background())
+defer promptSDK.InitTelemetry("core")()
 
-poolConfig, err := pgxpool.ParseConfig(databaseURL)
-tracing.InstrumentPool(poolConfig)
-conn, err := pgxpool.NewWithConfig(ctx, poolConfig)
+conn, err := tracing.NewPool(ctx, databaseURL)
 
 router := gin.New()
 router.Use(tracing.Middleware("core")...)

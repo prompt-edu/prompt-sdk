@@ -198,7 +198,7 @@ router.Use(tracing.Middleware("core")...)
 Services log one JSON object per line with logrus; `LOG_FORMAT=text` gives readable output for
 local development. Every line carries the `service` name.
 
-The tracing middleware writes one line per request with `method`, `path`, `route`, `status`,
+The tracing middleware writes one line per request with `method`, `route`, `status`,
 `duration_ms`, `user_id`, `course_phase_id` and `trace_id`. A request that fails with a 5xx is logged as an error
 together with the error passed to `utils.HandleError`, so a handler reports a failure by calling
 `HandleError` and does not log it a second time. A 4xx is logged as info.

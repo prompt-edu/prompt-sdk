@@ -64,7 +64,9 @@ func logRequest(c *gin.Context) {
 
 	start := time.Now()
 	span := trace.SpanFromContext(c.Request.Context())
-	fields := log.Fields{"method": c.Request.Method, "path": c.Request.URL.Path}
+	// The route, not the path: a path can carry free text such as a search term or a name.
+	fields := log.Fields{"method": c.Request.Method, "route": c.FullPath()}
+	span.SetAttributes(attribute.String("url.path", c.FullPath()))
 	if spanCtx := span.SpanContext(); spanCtx.IsValid() {
 		fields["trace_id"] = spanCtx.TraceID().String()
 		c.Header(TraceIDHeader, spanCtx.TraceID().String())
@@ -76,7 +78,6 @@ func logRequest(c *gin.Context) {
 	c.Next()
 
 	status := c.Writer.Status()
-	fields["route"] = c.FullPath()
 	fields["status"] = status
 	fields["duration_ms"] = time.Since(start).Milliseconds()
 

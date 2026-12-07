@@ -3,6 +3,7 @@ package tracing
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -230,4 +231,26 @@ func TestQueryValuesStayOutOfSpans(t *testing.T) {
 			require.NotContains(t, attr.Value.String(), "alice", "span %q, attribute %s", span.Name(), attr.Key)
 		}
 	}
+}
+
+func TestFreeTextInThePathStaysOutOfSpansAndLogs(t *testing.T) {
+	spans := recordSpans(t)
+	logs := logtest.NewGlobal()
+	t.Cleanup(logs.Reset)
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.Use(Middleware("test-service")...)
+	router.GET("/students/search/:searchString", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+
+	serve(router, "/students/search/alice", nil)
+
+	require.Len(t, spans.Ended(), 1)
+	for _, attr := range spans.Ended()[0].Attributes() {
+		require.NotContains(t, attr.Value.String(), "alice", "attribute %s", attr.Key)
+	}
+	require.Len(t, logs.AllEntries(), 1)
+	for key, value := range logs.LastEntry().Data {
+		require.NotContains(t, fmt.Sprint(value), "alice", "log field %s", key)
+	}
+	require.Equal(t, "/students/search/:searchString", logs.LastEntry().Data["route"])
 }

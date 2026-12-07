@@ -173,13 +173,14 @@ defer span.End()
 teams, err := queries.GetTeams(ctx, coursePhaseID) // shows up below the new span
 ```
 
-Two rules keep a trace in one piece:
+Three rules keep a trace in one piece:
 
 1. Pass a context on. `c` (the `*gin.Context`), `c.Request.Context()` and anything derived from
    them all work. `context.Background()` starts a new, unrelated trace.
-2. Call other services with `tracing.NewHTTPClient` and `http.NewRequestWithContext`. For work
-   that outlives the request, detach with `context.WithoutCancel(c.Request.Context())`: it keeps
-   the trace and drops the cancellation.
+2. Call other services with `tracing.NewHTTPClient` and `http.NewRequestWithContext`.
+3. For work that outlives the request, such as a goroutine started by a handler, take
+   `tracing.Detach(c)` before starting it. It keeps the trace and drops the request's
+   cancellation.
 
 A service that does not use `Bootstrap` wires the same pieces itself:
 

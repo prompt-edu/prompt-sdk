@@ -72,6 +72,22 @@ func Start(ctx context.Context, name string) (context.Context, trace.Span) {
 	return otel.Tracer(tracerName).Start(spanContext(ctx), name)
 }
 
+// Detach returns a context for work that outlives the request, such as a goroutine started by a
+// handler. The work stays in the request's trace, but neither the request's cancellation nor its
+// values come along, so it is safe to use after the handler has returned:
+//
+//	background := tracing.Detach(c)
+//	go func() {
+//		ctx, cancel := context.WithTimeout(background, time.Minute)
+//		defer cancel()
+//		sendMails(ctx)
+//	}()
+//
+// Call it before starting the goroutine: gin reuses a *gin.Context once the handler returns.
+func Detach(ctx context.Context) context.Context {
+	return trace.ContextWithSpan(context.Background(), trace.SpanFromContext(spanContext(ctx)))
+}
+
 // spanContext makes the span of the current request visible in ctx.
 //
 // Handlers commonly pass their *gin.Context on as a context.Context. Gin does not look up

@@ -185,3 +185,22 @@ func TestInitWithoutEndpointLeavesTracingOff(t *testing.T) {
 	require.NoError(t, shutdown(t.Context()))
 	require.Same(t, before, otel.GetTracerProvider(), "no endpoint, no tracer provider")
 }
+
+func TestDetachKeepsTheTraceButNotTheRequest(t *testing.T) {
+	spans := recordSpans(t)
+	var background context.Context
+	router := newRouter(func(c *gin.Context) {
+		c.Set("userID", "user-1")
+		background = Detach(c)
+	})
+
+	serve(router, "/course_phase/42/things", nil)
+	_, late := Start(background, "after the response")
+	late.End()
+
+	ended := spans.Ended()
+	require.Len(t, ended, 2)
+	require.Equal(t, ended[0].SpanContext().TraceID(), ended[1].SpanContext().TraceID())
+	require.Nil(t, background.Value("userID"), "request values must not leak into background work")
+	require.Nil(t, background.Done(), "background work must outlive the request")
+}

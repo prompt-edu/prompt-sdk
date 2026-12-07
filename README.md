@@ -203,6 +203,9 @@ The tracing middleware writes one line per request with `method`, `path`, `route
 together with the error passed to `utils.HandleError`, so a handler reports a failure by calling
 `HandleError` and does not log it a second time. A 4xx is logged as info.
 
+The response of a 5xx carries the status text only (`{"error": "Internal Server Error"}`), never
+the cause. A 4xx still answers with the error text.
+
 ## Upgrading to the tracing release
 
 This release changes exported signatures within v1. Adapt a service as follows:
@@ -215,6 +218,8 @@ This release changes exported signatures within v1. Adapt a service as follows:
   `FetchAndMergeCoursePhaseWithResolution`, and in `keycloakCoreRequests`
   `SendCoursePhaseRoleMappingRequest`, `SendIsStudentRequest` and `GetSubjectIdentifiers`. Pass
   the context of the request being handled.
+- `utils.HandleError` no longer sends the error text of a 5xx to the client. Clients that showed
+  it now get the status text; the cause is on the request log line and in the trace.
 - Logs are JSON by default. Set `LOG_FORMAT=text` locally if you prefer the old look.
 
 ## Testing

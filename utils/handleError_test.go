@@ -35,8 +35,10 @@ func TestHandleErrorReachesTheRequestLog(t *testing.T) {
 		HandleError(c, http.StatusInternalServerError, errors.New("database is gone"))
 	})
 
-	router.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/fail", nil))
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/fail", nil))
 
+	require.JSONEq(t, `{"error":"Internal Server Error"}`, recorder.Body.String(), "the cause stays out of the response")
 	require.Len(t, logs.AllEntries(), 1)
 	require.Equal(t, log.ErrorLevel, logs.LastEntry().Level)
 	require.EqualError(t, logs.LastEntry().Data[log.ErrorKey].(error), "database is gone")

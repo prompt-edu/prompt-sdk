@@ -9,6 +9,7 @@ A lightweight Go SDK for building Prompt services.
 - Standardized HTTP endpoints for course phase config/copy flows
 - Resolution helpers to fetch and merge data from the Prompt Core and other services
 - Shared domain models used across Prompt services
+- Distributed tracing with OpenTelemetry and structured request logs, both wired by `Bootstrap`
 - Utilities: CORS, environment variables, DB rollback helper, JSON fetching, and custom validators
 
 ## Installation
@@ -145,6 +146,79 @@ component that talks to the model provider. The AI server reads the same constan
 - CORS middleware; environment helper; DB transaction rollback helper; simple JSON fetch helper
 - Error responses: `utils.HandleError` sends a `utils.ErrorResponse` (`{"error": "..."}`), which swagger annotations can reference as the failure body
 - Validation integrated with Gin: matriculation numbers and university logins (TUM ID format)
+
+## Tracing
+
+`Bootstrap` traces a service without any code in the service: every request is a span, every
+database query and every outgoing HTTP call a child span, and the trace context travels to the
+called service in the `traceparent` header. One trace therefore shows a request across all PROMPT
+services.
+
+Tracing is off until `OTEL_EXPORTER_OTLP_ENDPOINT` points at an OTLP endpoint such as Jaeger
+(`http://jaeger:4318`). `OTEL_TRACES_SAMPLER` and `OTEL_TRACES_SAMPLER_ARG` control how much is
+recorded; the default records everything.
+
+- Every response carries its trace ID in the `X-Trace-Id` header. Paste it into the Jaeger search.
+- Spans carry the user ID, the user's roles and the course phase ID. Names, e-mail addresses and
+  query arguments are never recorded.
+- `/info`, `/hello`, `/health` and CORS preflights are not traced.
+
+Add a span around a piece of your own logic where the automatic ones are too coarse, for example
+a matching run or a batch of e-mails:
+
+```go
+ctx, span := tracing.Start(c, "match students to teams")
+defer span.End()
+
+teams, err := queries.GetTeams(ctx, coursePhaseID) // shows up below the new span
+```
+
+Two rules keep a trace in one piece:
+
+1. Pass a context on. `c` (the `*gin.Context`), `c.Request.Context()` and anything derived from
+   them all work. `context.Background()` starts a new, unrelated trace.
+2. Call other services with `tracing.NewHTTPClient` and `http.NewRequestWithContext`. For work
+   that outlives the request, detach with `context.WithoutCancel(c.Request.Context())`: it keeps
+   the trace and drops the cancellation.
+
+A service that does not use `Bootstrap` wires the same pieces itself:
+
+```go
+promptSDK.InitLogging("core")
+shutdown, err := tracing.Init("core")
+defer shutdown(context.Background())
+
+poolConfig, err := pgxpool.ParseConfig(databaseURL)
+tracing.InstrumentPool(poolConfig)
+conn, err := pgxpool.NewWithConfig(ctx, poolConfig)
+
+router := gin.New()
+router.Use(tracing.Middleware("core")...)
+```
+
+## Logging
+
+Services log one JSON object per line with logrus; `LOG_FORMAT=text` gives readable output for
+local development. Every line carries the `service` name.
+
+The tracing middleware writes one line per request with `method`, `path`, `route`, `status`,
+`duration_ms`, `user_id` and `trace_id`. A request that fails with a 5xx is logged as an error
+together with the error passed to `utils.HandleError`, so a handler reports a failure by calling
+`HandleError` and does not log it a second time. A 4xx is logged as info.
+
+## Upgrading to the tracing release
+
+This release changes exported signatures within v1. Adapt a service as follows:
+
+- `ServiceOptions.SentryDSNEnv` is gone, as is `utils.InitSentry`. Remove the field and the
+  `SENTRY_*` variables.
+- These functions take a `context.Context` as their first argument: `FetchJSON`,
+  `ResolveParticipation`, `ResolveCoursePhaseData`, `ResolveAllParticipations`,
+  `FetchAndMergeParticipationsWithResolutions`, `FetchAndMergeCourseParticipationWithResolution`,
+  `FetchAndMergeCoursePhaseWithResolution`, and in `keycloakCoreRequests`
+  `SendCoursePhaseRoleMappingRequest`, `SendIsStudentRequest` and `GetSubjectIdentifiers`. Pass
+  the context of the request being handled.
+- Logs are JSON by default. Set `LOG_FORMAT=text` locally if you prefer the old look.
 
 ## Testing
 

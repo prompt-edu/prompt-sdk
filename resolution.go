@@ -1,6 +1,7 @@
 package promptSDK
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/url"
@@ -104,12 +105,12 @@ func parseAndValidate(data []byte, dtoName string) (interface{}, error) {
 }
 
 // ResolveParticipation resolves data for a single course participation.
-func ResolveParticipation(authHeader string, resolution Resolution, courseParticipationID uuid.UUID) (interface{}, error) {
+func ResolveParticipation(ctx context.Context, authHeader string, resolution Resolution, courseParticipationID uuid.UUID) (interface{}, error) {
 	url, err := buildURL(resolution, courseParticipationID.String())
 	if err != nil {
 		return nil, err
 	}
-	data, err := FetchJSON(url, authHeader)
+	data, err := FetchJSON(ctx, url, authHeader)
 	if err != nil {
 		return nil, err
 	}
@@ -118,12 +119,12 @@ func ResolveParticipation(authHeader string, resolution Resolution, coursePartic
 }
 
 // ResolveCoursePhaseData resolves data for a course phase.
-func ResolveCoursePhaseData(authHeader string, resolution Resolution) (interface{}, error) {
+func ResolveCoursePhaseData(ctx context.Context, authHeader string, resolution Resolution) (interface{}, error) {
 	url, err := buildURL(resolution)
 	if err != nil {
 		return nil, err
 	}
-	data, err := FetchJSON(url, authHeader)
+	data, err := FetchJSON(ctx, url, authHeader)
 	if err != nil {
 		return nil, err
 	}
@@ -132,12 +133,12 @@ func ResolveCoursePhaseData(authHeader string, resolution Resolution) (interface
 }
 
 // ResolveAllParticipations resolves data for all participations and returns a map keyed by courseParticipationID.
-func ResolveAllParticipations(authHeader string, resolution Resolution) (map[uuid.UUID]interface{}, error) {
+func ResolveAllParticipations(ctx context.Context, authHeader string, resolution Resolution) (map[uuid.UUID]interface{}, error) {
 	url, err := buildURL(resolution)
 	if err != nil {
 		return nil, err
 	}
-	data, err := FetchJSON(url, authHeader)
+	data, err := FetchJSON(ctx, url, authHeader)
 	if err != nil {
 		return nil, err
 	}
@@ -166,12 +167,12 @@ func ResolveAllParticipations(authHeader string, resolution Resolution) (map[uui
 }
 
 // FetchAndMergeParticipationsWithResolutions fetches participations and enriches each with resolved data.
-func FetchAndMergeParticipationsWithResolutions(coreURL string, authHeader string, coursePhaseID uuid.UUID) ([]promptTypes.CoursePhaseParticipationWithStudent, error) {
+func FetchAndMergeParticipationsWithResolutions(ctx context.Context, coreURL string, authHeader string, coursePhaseID uuid.UUID) ([]promptTypes.CoursePhaseParticipationWithStudent, error) {
 	url, err := url.JoinPath(coreURL, "api/course_phases", coursePhaseID.String(), "participations")
 	if err != nil {
 		return nil, err
 	}
-	data, err := FetchJSON(url, authHeader)
+	data, err := FetchJSON(ctx, url, authHeader)
 	if err != nil {
 		return nil, err
 	}
@@ -182,7 +183,7 @@ func FetchAndMergeParticipationsWithResolutions(coreURL string, authHeader strin
 	}
 
 	for _, res := range cppWithRes.Resolutions {
-		resolvedData, err := ResolveAllParticipations(authHeader, res)
+		resolvedData, err := ResolveAllParticipations(ctx, authHeader, res)
 		if err != nil {
 			return nil, err
 		}
@@ -202,12 +203,12 @@ func FetchAndMergeParticipationsWithResolutions(coreURL string, authHeader strin
 }
 
 // FetchAndMergeCourseParticipationWithResolution fetches a course participation by its courseParticipationID and enriches it with resolved data.
-func FetchAndMergeCourseParticipationWithResolution(coreURL string, authHeader string, coursePhaseID, courseParticipationID uuid.UUID) (promptTypes.CoursePhaseParticipationWithStudent, error) {
+func FetchAndMergeCourseParticipationWithResolution(ctx context.Context, coreURL string, authHeader string, coursePhaseID, courseParticipationID uuid.UUID) (promptTypes.CoursePhaseParticipationWithStudent, error) {
 	url, err := url.JoinPath(coreURL, "api/course_phases", coursePhaseID.String(), "participations", courseParticipationID.String())
 	if err != nil {
 		return promptTypes.CoursePhaseParticipationWithStudent{}, err
 	}
-	data, err := FetchJSON(url, authHeader)
+	data, err := FetchJSON(ctx, url, authHeader)
 	if err != nil {
 		return promptTypes.CoursePhaseParticipationWithStudent{}, err
 	}
@@ -218,7 +219,7 @@ func FetchAndMergeCourseParticipationWithResolution(coreURL string, authHeader s
 	}
 
 	for _, res := range cppWithRes.Resolutions {
-		resolvedData, err := ResolveParticipation(authHeader, res, courseParticipationID)
+		resolvedData, err := ResolveParticipation(ctx, authHeader, res, courseParticipationID)
 		if err != nil {
 			return promptTypes.CoursePhaseParticipationWithStudent{}, err
 		}
@@ -236,12 +237,12 @@ func FetchAndMergeCourseParticipationWithResolution(coreURL string, authHeader s
 	return cppWithRes.Participation, nil
 }
 
-func FetchAndMergeCoursePhaseWithResolution(coreURL string, authHeader string, coursePhaseID uuid.UUID) (promptTypes.MetaData, error) {
+func FetchAndMergeCoursePhaseWithResolution(ctx context.Context, coreURL string, authHeader string, coursePhaseID uuid.UUID) (promptTypes.MetaData, error) {
 	url, err := url.JoinPath(coreURL, "api/course_phases", coursePhaseID.String(), "course_phase_data")
 	if err != nil {
 		return nil, err
 	}
-	data, err := FetchJSON(url, authHeader)
+	data, err := FetchJSON(ctx, url, authHeader)
 	if err != nil {
 		return nil, err
 	}
@@ -256,7 +257,7 @@ func FetchAndMergeCoursePhaseWithResolution(coreURL string, authHeader string, c
 	}
 
 	for _, res := range cpWithRes.Resolutions {
-		resolvedData, err := ResolveCoursePhaseData(authHeader, res)
+		resolvedData, err := ResolveCoursePhaseData(ctx, authHeader, res)
 		if err != nil {
 			return nil, err
 		}

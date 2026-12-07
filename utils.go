@@ -16,10 +16,16 @@ func DeferDBRollback(tx pgx.Tx, ctx context.Context) {
 	utils.DeferRollback(tx, ctx)
 }
 
+// InitLogging switches the service to structured logs. Bootstrap calls it; services that do
+// not use Bootstrap call it first thing in main.
+func InitLogging(serviceName string) {
+	utils.InitLogging(serviceName)
+}
+
 func GetEnv(key, defaultValue string) string {
 	return utils.GetEnv(key, defaultValue)
 }
 
-func FetchJSON(url, authHeader string) ([]byte, error) {
-	return utils.FetchJSON(url, authHeader)
+func FetchJSON(ctx context.Context, url, authHeader string) ([]byte, error) {
+	return utils.FetchJSON(ctx, url, authHeader)
 }

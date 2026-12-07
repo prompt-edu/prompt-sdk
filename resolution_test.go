@@ -292,7 +292,7 @@ func TestBuildURL_RejectsUntrustedTargets(t *testing.T) {
 }
 
 func TestResolveParticipation_RejectsUntrustedTarget(t *testing.T) {
-	got, err := ResolveParticipation("Bearer test-token", Resolution{
+	got, err := ResolveParticipation(t.Context(), "Bearer test-token", Resolution{
 		DtoName:       "scoreLevel",
 		BaseURL:       "file:///etc/passwd",
 		EndpointPath:  "endpoint",

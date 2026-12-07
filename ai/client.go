@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/prompt-edu/prompt-sdk/tracing"
 	"io"
 	"net/http"
 	"net/url"
@@ -58,7 +59,7 @@ func NewClient(host string, service Service) (*Client, error) {
 		log.Warnf("ai: %q sends the service key and the provider key over plaintext HTTP to a non-internal host; "+
 			"use HTTPS or keep phase->AI traffic on an internal network", host)
 	}
-	return &Client{host: parsed, service: service, httpClient: &http.Client{}}, nil
+	return &Client{host: parsed, service: service, httpClient: &http.Client{Transport: tracing.WrapTransport(nil)}}, nil
 }
 
 // NewClientFromEnv builds the client from AI_ENABLED, SERVER_AI_HOST and AI_SERVICE_KEY. It returns

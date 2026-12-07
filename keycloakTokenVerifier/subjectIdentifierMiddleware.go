@@ -21,7 +21,7 @@ func SubjectIdentifierMiddleware() gin.HandlerFunc {
 			})
 			return
 		}
-		subjIdent, err := keycloakCoreRequests.GetSubjectIdentifiers(KeycloakTokenVerifierSingleton.CoreURL, auth)
+		subjIdent, err := keycloakCoreRequests.GetSubjectIdentifiers(c.Request.Context(), KeycloakTokenVerifierSingleton.CoreURL, auth)
 		if err != nil {
 			logrus.Error("get subject identifiers Middleware errored ", err)
 			if errors.Is(err, keycloakCoreRequests.ErrUnauthorized) {

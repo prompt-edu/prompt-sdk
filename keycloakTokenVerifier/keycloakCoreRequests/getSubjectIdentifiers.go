@@ -1,6 +1,7 @@
 package keycloakCoreRequests
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,8 +14,8 @@ import (
 // ErrUnauthorized is returned when the core service rejects the token with 401.
 var ErrUnauthorized = errors.New("unauthorized")
 
-func GetSubjectIdentifiers(coreURL url.URL, authHeader string) (SubjectIdentifiers, error) {
-	resp, err := sendRequest(coreURL, "GET", "/api/auth/subject_identifiers", authHeader, nil)
+func GetSubjectIdentifiers(ctx context.Context, coreURL url.URL, authHeader string) (SubjectIdentifiers, error) {
+	resp, err := sendRequest(ctx, coreURL, "GET", "/api/auth/subject_identifiers", authHeader, nil)
 	if err != nil {
 		return SubjectIdentifiers{}, err
 	}

@@ -1,6 +1,7 @@
 package keycloakCoreRequests
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,10 +22,10 @@ var ErrUnauthenticated = errors.New("unauthenticated")
 // mapping for the given course phase from core. It fails closed by returning an
 // error on any non-200 status, so callers never receive an empty mapping that
 // could weaken the custom-role check in the auth middleware.
-func SendCoursePhaseRoleMappingRequest(coreURL url.URL, authHeader string, coursePhaseID uuid.UUID) (keycloakTokenVerifierDTO.GetCourseRoles, error) {
+func SendCoursePhaseRoleMappingRequest(ctx context.Context, coreURL url.URL, authHeader string, coursePhaseID uuid.UUID) (keycloakTokenVerifierDTO.GetCourseRoles, error) {
 	path := path.Join("/api/auth/course_phase", coursePhaseID.String(), "roles")
 
-	resp, err := sendRequest(coreURL, "GET", path, authHeader, nil)
+	resp, err := sendRequest(ctx, coreURL, "GET", path, authHeader, nil)
 	if err != nil {
 		return keycloakTokenVerifierDTO.GetCourseRoles{}, err
 	}

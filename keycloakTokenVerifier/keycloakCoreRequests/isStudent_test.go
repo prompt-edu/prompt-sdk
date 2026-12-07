@@ -69,7 +69,7 @@ func TestSendIsStudentRequest_StatusMapping(t *testing.T) {
 			coreURL, err := url.Parse(server.URL)
 			require.NoError(t, err)
 
-			resp, err := SendIsStudentRequest(*coreURL, "Bearer token", uuid.New())
+			resp, err := SendIsStudentRequest(t.Context(), *coreURL, "Bearer token", uuid.New())
 
 			if tt.wantErr {
 				require.Error(t, err)

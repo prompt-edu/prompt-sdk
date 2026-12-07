@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/prompt-edu/prompt-sdk/tracing"
 	"io"
 	"net/http"
 	"os"
@@ -275,7 +276,7 @@ func (e *Export) UploadTo(ctx context.Context, presignedURL string) error {
 	req.Header.Set("Content-Type", "application/zip")
 	req.ContentLength = stat.Size()
 
-	client := &http.Client{Timeout: 5 * time.Minute}
+	client := tracing.NewHTTPClient(5 * time.Minute)
 	resp, err := client.Do(req)
 	if err != nil {
 		return fmt.Errorf("uploading export: %w", err)

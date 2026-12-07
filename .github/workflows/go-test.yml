@@ -42,7 +42,7 @@ jobs:
   release:
     needs: build
     if: github.event_name == 'push'
-    uses: prompt-edu/.github/.github/workflows/release.yml@main
+    uses: prompt-edu/.github/.github/workflows/release.yml@v0.0.1
     with:
       app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
       npm-publish: false

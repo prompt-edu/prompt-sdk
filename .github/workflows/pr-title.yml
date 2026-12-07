@@ -9,4 +9,4 @@ permissions:
 
 jobs:
   pr-title:
-    uses: prompt-edu/.github/.github/workflows/pr-title.yml@main
+    uses: prompt-edu/.github/.github/workflows/pr-title.yml@v0.0.1

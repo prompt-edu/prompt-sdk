@@ -19,6 +19,7 @@ func TestInitLoggingWritesJSONWithTheServiceName(t *testing.T) {
 	var out bytes.Buffer
 	log.SetOutput(&out)
 
+	t.Setenv("LOG_FORMAT", "json")
 	InitLogging("assessment")
 	log.WithField("status", 500).Error("request failed")
 

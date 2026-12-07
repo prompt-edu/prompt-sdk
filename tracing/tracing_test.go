@@ -204,3 +204,30 @@ func TestDetachKeepsTheTraceButNotTheRequest(t *testing.T) {
 	require.Nil(t, background.Value("userID"), "request values must not leak into background work")
 	require.Nil(t, background.Done(), "background work must outlive the request")
 }
+
+func TestQueryValuesStayOutOfSpans(t *testing.T) {
+	spans := recordSpans(t)
+	var receivedQuery string
+	downstream := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		receivedQuery = r.URL.RawQuery
+	}))
+	defer downstream.Close()
+
+	router := newRouter(func(c *gin.Context) {
+		req, err := http.NewRequestWithContext(c, http.MethodGet, downstream.URL+"?"+c.Request.URL.RawQuery, nil)
+		require.NoError(t, err)
+		resp, err := NewHTTPClient(time.Second).Do(req)
+		require.NoError(t, err)
+		_ = resp.Body.Close()
+	})
+
+	serve(router, "/course_phase/42/things?email=alice@example.com", nil)
+
+	require.Equal(t, "email=alice@example.com", receivedQuery, "the called service still gets the query")
+	require.Len(t, spans.Ended(), 2)
+	for _, span := range spans.Ended() {
+		for _, attr := range span.Attributes() {
+			require.NotContains(t, attr.Value.String(), "alice", "span %q, attribute %s", span.Name(), attr.Key)
+		}
+	}
+}

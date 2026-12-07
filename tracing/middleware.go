@@ -3,6 +3,7 @@ package tracing
 import (
 	"fmt"
 	"net/http"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"time"
@@ -32,8 +33,10 @@ func Middleware(serviceName string) gin.HandlersChain {
 	return gin.HandlersChain{
 		otelgin.Middleware(serviceName, otelgin.WithGinFilter(func(c *gin.Context) bool { return !isNoise(c.Request) })),
 		logRequest,
-		gin.CustomRecovery(func(c *gin.Context, recovered any) {
-			SetRequestError(c, fmt.Errorf("panic: %v", recovered))
+		// No writer: gin would print the panic as plain text next to the JSON logs. The request
+		// line carries it instead, with the stack.
+		gin.CustomRecoveryWithWriter(nil, func(c *gin.Context, recovered any) {
+			SetRequestError(c, fmt.Errorf("panic: %v\n%s", recovered, debug.Stack()))
 			c.AbortWithStatus(http.StatusInternalServerError)
 		}),
 	}
@@ -66,6 +69,9 @@ func logRequest(c *gin.Context) {
 		fields["trace_id"] = spanCtx.TraceID().String()
 		c.Header(TraceIDHeader, spanCtx.TraceID().String())
 	}
+	if c.Request.URL.RawQuery != "" {
+		span.SetAttributes(attribute.String("url.query", redactedQuery))
+	}
 
 	c.Next()
 
@@ -80,6 +86,7 @@ func logRequest(c *gin.Context) {
 		span.SetAttributes(attribute.String("user.id", userID), attribute.StringSlice("user.roles", grantedRoles(c)))
 	}
 	if coursePhaseID := c.Param("coursePhaseID"); coursePhaseID != "" {
+		fields["course_phase_id"] = coursePhaseID
 		span.SetAttributes(attribute.String("prompt.course_phase.id", coursePhaseID))
 	}
 

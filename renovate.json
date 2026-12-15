@@ -15,6 +15,11 @@
       "description": "No minimum age for security updates",
       "matchCategories": ["security"],
       "minimumReleaseAge": "0 days"
+    },
+    {
+      "description": "No minimum age for the packages we maintain ourselves",
+      "matchPackageNames": ["prompt-edu/.github"],
+      "minimumReleaseAge": "0 days"
     }
   ]
 }

@@ -159,6 +159,8 @@ Tracing is off until `OTEL_EXPORTER_OTLP_ENDPOINT` points at an OTLP endpoint su
 recorded; the default records everything.
 
 - Every response carries its trace ID in the `X-Trace-Id` header. Paste it into the Jaeger search.
+  With a sampler that records only a share of the requests, Jaeger has the trace only if the
+  request was sampled; the log lines carry the `trace_id` either way.
 - Spans carry the user ID, the user's roles and the course phase ID. Names, e-mail addresses and
   query arguments are never recorded.
 - `/info`, `/hello`, `/health` and CORS preflights are not traced.

@@ -1,6 +1,8 @@
 package tracing
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"runtime/debug"
@@ -99,6 +101,11 @@ func logRequest(c *gin.Context) {
 		}
 	}
 	if status >= http.StatusInternalServerError {
+		// The caller left before the answer: work that was cut off fails, but nothing is broken.
+		if errors.Is(c.Request.Context().Err(), context.Canceled) {
+			entry.Info("request canceled by the client")
+			return
+		}
 		entry.Error("request failed")
 		return
 	}

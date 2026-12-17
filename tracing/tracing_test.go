@@ -161,6 +161,26 @@ func TestRequestLogReportsServerErrorsOnce(t *testing.T) {
 	}
 }
 
+func TestRequestLogDoesNotReportALeavingClientAsAnError(t *testing.T) {
+	recordSpans(t)
+	logs := logtest.NewGlobal()
+	t.Cleanup(logs.Reset)
+	router := newRouter(func(c *gin.Context) {
+		SetRequestError(c, c.Request.Context().Err())
+		c.Status(http.StatusInternalServerError)
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	req := httptest.NewRequest(http.MethodGet, "/course_phase/42/things", nil).WithContext(ctx)
+
+	router.ServeHTTP(httptest.NewRecorder(), req)
+
+	entries := logs.AllEntries()
+	require.Len(t, entries, 1)
+	require.Equal(t, log.InfoLevel, entries[0].Level)
+	require.ErrorIs(t, entries[0].Data[log.ErrorKey].(error), context.Canceled)
+}
+
 func TestMiddlewareTurnsAPanicIntoALoggedServerError(t *testing.T) {
 	recordSpans(t)
 	logs := logtest.NewGlobal()

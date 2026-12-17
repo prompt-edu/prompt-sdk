@@ -47,7 +47,7 @@ func getLecturerAndEditorRole() gin.HandlerFunc {
 
 		// TODO: Wrap this around a caching component
 		// retrieve the relevant roles from the core
-		tokenMapping, err := keycloakCoreRequests.SendCoursePhaseRoleMappingRequest(KeycloakTokenVerifierSingleton.CoreURL, c.GetHeader("Authorization"), coursePhaseID)
+		tokenMapping, err := keycloakCoreRequests.SendCoursePhaseRoleMappingRequest(c.Request.Context(), KeycloakTokenVerifierSingleton.CoreURL, c.GetHeader("Authorization"), coursePhaseID)
 		if err != nil {
 			if errors.Is(err, keycloakCoreRequests.ErrUnauthenticated) {
 				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "could not authenticate"})

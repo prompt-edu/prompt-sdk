@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/prompt-edu/prompt-sdk/tracing"
 	"net/http"
 	"net/url"
 	"time"
@@ -53,7 +54,7 @@ func NewCoreSink(coreURL, serviceName string) Sink {
 		url:     ingestURL,
 		service: serviceName,
 		key:     key,
-		client:  &http.Client{Timeout: 10 * time.Second},
+		client:  tracing.NewHTTPClient(10 * time.Second),
 	}
 }
 

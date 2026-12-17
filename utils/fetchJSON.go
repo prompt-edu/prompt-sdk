@@ -1,24 +1,28 @@
 package utils
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
 	"time"
+
+	"github.com/prompt-edu/prompt-sdk/tracing"
 )
 
-// fetchJSON performs an HTTP GET request to the given URL with the auth header,
-// checks for a successful response, and returns the body.
-func FetchJSON(url, authHeader string) ([]byte, error) {
-	req, err := http.NewRequest("GET", url, nil)
+var coreClient = tracing.NewHTTPClient(10 * time.Second)
+
+// FetchJSON performs an HTTP GET request to the given URL with the auth header,
+// checks for a successful response, and returns the body. Pass the context of the request being
+// handled, so the call joins its trace and stops when it is cancelled.
+func FetchJSON(ctx context.Context, url, authHeader string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("Authorization", authHeader)
 
-	resp, err := (&http.Client{
-		Timeout: 10 * time.Second,
-	}).Do(req)
+	resp, err := coreClient.Do(req)
 	if err != nil {
 		return nil, err
 	}

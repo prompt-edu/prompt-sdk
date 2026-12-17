@@ -1,6 +1,7 @@
 package keycloakCoreRequests
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -21,10 +22,10 @@ var ErrNotStudentOfCourse = errors.New("not student of course")
 // of the given course phase. It returns ErrUnauthenticated when core rejects the
 // token (401), ErrNotStudentOfCourse when core denies access (403), a descriptive
 // error for any other non-200 status, and the decoded participation on 200.
-func SendIsStudentRequest(coreURL url.URL, authHeader string, coursePhaseID uuid.UUID) (keycloakTokenVerifierDTO.GetCoursePhaseParticipation, error) {
+func SendIsStudentRequest(ctx context.Context, coreURL url.URL, authHeader string, coursePhaseID uuid.UUID) (keycloakTokenVerifierDTO.GetCoursePhaseParticipation, error) {
 	path := path.Join("/api/auth/course_phase", coursePhaseID.String(), "is_student")
 
-	resp, err := sendRequest(coreURL, "GET", path, authHeader, nil)
+	resp, err := sendRequest(ctx, coreURL, "GET", path, authHeader, nil)
 	if err != nil {
 		return keycloakTokenVerifierDTO.GetCoursePhaseParticipation{}, err
 	}

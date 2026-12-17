@@ -31,7 +31,7 @@ func isStudentOfCoursePhaseMiddleware() gin.HandlerFunc {
 
 		// TODO: Wrap this around a caching component
 		// request from the core if the user is a student of the course phase
-		isStudentResponse, err := keycloakCoreRequests.SendIsStudentRequest(KeycloakTokenVerifierSingleton.CoreURL, c.GetHeader("Authorization"), coursePhaseID)
+		isStudentResponse, err := keycloakCoreRequests.SendIsStudentRequest(c.Request.Context(), KeycloakTokenVerifierSingleton.CoreURL, c.GetHeader("Authorization"), coursePhaseID)
 		if errors.Is(err, keycloakCoreRequests.ErrUnauthenticated) {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "could not authenticate"})
 			return

@@ -63,7 +63,7 @@ func TestSendCoursePhaseRoleMappingRequest_StatusMapping(t *testing.T) {
 			coreURL, err := url.Parse(server.URL)
 			require.NoError(t, err)
 
-			resp, err := SendCoursePhaseRoleMappingRequest(*coreURL, "Bearer token", uuid.New())
+			resp, err := SendCoursePhaseRoleMappingRequest(t.Context(), *coreURL, "Bearer token", uuid.New())
 
 			if tt.wantErr {
 				require.Error(t, err)

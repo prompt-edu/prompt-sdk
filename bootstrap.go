@@ -12,12 +12,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/getsentry/sentry-go"
-	sentrygin "github.com/getsentry/sentry-go/gin"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prompt-edu/prompt-sdk/audit"
 	"github.com/prompt-edu/prompt-sdk/promptTypes"
+	"github.com/prompt-edu/prompt-sdk/tracing"
 	"github.com/prompt-edu/prompt-sdk/utils"
 	log "github.com/sirupsen/logrus"
 )
@@ -49,9 +48,6 @@ type ServiceOptions struct {
 
 	// DefaultDBPort is the local-development fallback port for this phase (e.g. "5435").
 	DefaultDBPort string
-
-	// SentryDSNEnv is the env var holding this service's Sentry DSN (e.g. "SENTRY_DSN_ASSESSMENT").
-	SentryDSNEnv string
 
 	// DefaultAddress is the fallback listen address when SERVER_ADDRESS is unset (e.g. "localhost:8085").
 	DefaultAddress string
@@ -85,7 +81,7 @@ func (o ServiceOptions) validate() error {
 }
 
 // Bootstrap composes the phase-service startup sequence that every service copies today:
-// Sentry -> DB URL -> migrations -> pgx pool -> gin + Sentry + CORS + audit -> route groups ->
+// logging + tracing -> DB URL -> migrations -> pgx pool -> gin + tracing + CORS + audit -> route groups ->
 // Keycloak -> service routes -> /info health endpoint -> run. It blocks until the process is
 // signalled, and returns an error instead of calling log.Fatal:
 //
@@ -97,11 +93,7 @@ func Bootstrap(opts ServiceOptions) error {
 		return err
 	}
 
-	sentryEnabled := GetEnv("SENTRY_ENABLED", "false") == "true"
-	if sentryEnabled {
-		_ = utils.InitSentry(GetEnv(opts.SentryDSNEnv, ""))
-		defer sentry.Flush(2 * time.Second)
-	}
+	defer InitTelemetry(opts.ServiceName)()
 
 	databaseURL := utils.GetDatabaseURLForPrefix(opts.DBEnvPrefix, opts.DefaultDBPort)
 
@@ -109,16 +101,14 @@ func Bootstrap(opts ServiceOptions) error {
 		return err
 	}
 
-	conn, err := pgxpool.New(context.Background(), databaseURL)
+	conn, err := tracing.NewPool(context.Background(), databaseURL)
 	if err != nil {
 		return fmt.Errorf("unable to create connection pool: %w", err)
 	}
 	defer conn.Close()
 
-	router := gin.Default()
-	if sentryEnabled {
-		router.Use(sentrygin.New(sentrygin.Options{}))
-	}
+	router := gin.New()
+	router.Use(tracing.Middleware(opts.ServiceName)...)
 	router.Use(CORSMiddleware(GetEnv("CORE_HOST", "http://localhost:3000")))
 	router.Use(audit.Middleware(audit.NewCoreSink(utils.GetCoreUrl(), opts.ServiceName), audit.WithSourceService(opts.ServiceName)))
 
@@ -157,7 +147,7 @@ func Bootstrap(opts ServiceOptions) error {
 }
 
 // serve runs the server until SIGINT or SIGTERM, then drains in-flight requests, so the
-// connection pool close and the Sentry flush that Bootstrap defers actually run.
+// connection pool close and the trace flush that Bootstrap defers actually run.
 func serve(handler http.Handler, address string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

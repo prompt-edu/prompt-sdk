@@ -229,7 +229,7 @@ func FetchAndMergeCourseParticipationWithResolution(ctx context.Context, coreURL
 			if participation.PrevData == nil {
 				participation.PrevData = make(promptTypes.MetaData)
 			}
-			participation.PrevData[res.DtoName] = data
+			participation.PrevData[res.DtoName] = resolvedData
 			cppWithRes.Participation = participation
 		}
 	}
